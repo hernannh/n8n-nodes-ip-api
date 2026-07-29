@@ -1,67 +1,80 @@
 # n8n-nodes-ip-api
 
-Nodo community de [n8n](https://n8n.io) para **[ip-api.com](https://ip-api.com/docs)**: geolocaliza
-y enriquece direcciones IP. UI en español. Pensado como **pieza de enriquecimiento reusable** -
-sirve igual para alertas de un SIEM, bans de CrowdSec, logins de una app o un bot de WhatsApp.
+An [n8n](https://n8n.io) community node for **[ip-api.com](https://ip-api.com/docs)**: IP
+geolocation and enrichment. Built as a reusable enrichment building block, not tied to any one
+product: it fits SIEM alerts, firewall bans, application logins or a chat bot equally well.
 
-## Qué da
+## What it returns
 
-País, región, ciudad, código postal, lat/lon, huso horario, moneda, ISP, organización, ASN
-(`as`, `asname`), rDNS, y los tres flags que una base GeoIP offline no trae:
-**`proxy`** (VPN/Tor), **`hosting`** (datacenter) y **`mobile`**.
+Country, region, city, ZIP code, latitude and longitude, timezone, currency, ISP, organization,
+ASN (`as`, `asname`), reverse DNS, and the three flags an offline GeoIP database does not give you:
+**`proxy`** (VPN or Tor), **`hosting`** (datacenter) and **`mobile`**.
 
-## Operaciones
+## Operations
 
-| Operación | Endpoint | Para qué |
+| Operation | Endpoint | Purpose |
 |---|---|---|
-| **Consultar IP** | `GET /json/{query}` | Una IP o un dominio |
-| **Consulta en Lote** | `POST /batch` | Toma la IP de cada item de entrada y consulta **hasta 100 por request** |
-| **Consultar Mi IP** | `GET /json/` | La IP pública desde la que sale n8n |
-| **Consultar DNS del Cliente** | `edns.ip-api.com/json` | Servidor DNS que resolvió y su geo |
+| **Look Up IP** | `GET /json/{query}` | A single IP address or domain name |
+| **Look Up Many (Bulk)** | `POST /batch` | Takes the IP from every input item, **up to 100 per request** |
+| **Look Up Own IP** | `GET /json/` | The public IP this n8n instance goes out with |
+| **Look Up Client DNS** | `edns.ip-api.com/json` | The resolving DNS server and its geolocation |
 
-## Tres cosas que el nodo hace por vos
+## Three things the node does for you
 
-1. **Lote real**: 100 IPs en un request. Enriquecer 100 alertas cuesta 1 consulta, no 100.
-2. **Rate limit**: lee los headers `X-Rl` (restantes) y `X-Ttl` (segundos al reset) y espera antes
-   de agotarlos. El endpoint gratuito da **45 consultas/minuto** (15/min en lote) y pasarse
-   repetidamente termina en **bloqueo de una hora**.
-3. **Caché por IP** con TTL (default 1 h) en los datos estáticos del workflow. En alertas de
-   seguridad la misma IP atacante se repite muchísimo.
+1. **Real bulk lookups.** 100 addresses in one request. Enriching 100 alerts costs one lookup, not
+   one hundred.
+2. **Rate-limit awareness.** It reads the `X-Rl` (remaining) and `X-Ttl` (seconds to reset) headers
+   and waits before exhausting them. The free endpoint allows **45 lookups per minute** (15 in
+   bulk) and repeated abuse leads to a **one hour ban**.
+3. **Per-IP cache** with a TTL (one hour by default). In security work the same attacking address
+   repeats constantly.
 
-Además está marcado `usableAsTool`, así que n8n genera la variante **IP-API Tool** y un AI Agent
-puede geolocalizar por su cuenta durante un triage.
+The node is marked `usableAsTool`, so n8n also exposes an **IP-API Tool** variant that an AI Agent
+can call on its own during triage.
 
-## Credencial: opcional
+## Credentials are optional
 
-Sin credencial usa el endpoint **gratuito** por HTTP (`http://ip-api.com`). Cargando una API key
-pasa a `https://pro.ip-api.com` con TLS y sin límite de consultas.
+Without credentials the node uses the **free** endpoint over `http://ip-api.com`. Adding an API key
+switches it to `https://pro.ip-api.com`, served over TLS with no request limit.
 
-> El endpoint gratuito no admite uso comercial según los términos de ip-api.com, y va **sin TLS**:
-> las IPs consultadas viajan en claro. Para producción con clientes, key pro.
+> The free endpoint does not allow commercial use under ip-api.com's terms, and runs **without
+> TLS**, so the addresses you look up travel in the clear. Use a pro key in production.
 
-## Uso típico: enriquecer alertas de Wazuh
+## Typical use: enriching security alerts
 
 ```
-[Wazuh Trigger] > [IP-API: Consulta en Lote, Campo Con La IP = data.srcip] > [IF geo.proxy || geo.hosting] > [aviso]
+[Trigger] -> [IP-API: Bulk, Field With the IP = data.srcip] -> [IF geo.proxy or geo.hosting] -> [notify]
 ```
 
-El resultado se agrega a cada item bajo la clave **`geo`**, sin pisar el contenido original de la
-alerta. Las IPs privadas devuelven `status: "fail"` con `message: "private range"` y no rompen el
-flujo.
+Results are attached to each item under the **`geo`** key, leaving the original payload untouched.
+Private addresses return `status: "fail"` with `message: "private range"` and do not break the flow.
 
-## Desarrollo
+## Languages
+
+The node UI ships in English. A Spanish translation is included: set `N8N_DEFAULT_LOCALE=es` on your
+n8n instance and the node's labels, descriptions and placeholders switch to Spanish.
+
+Translations live in `nodes/IpApi/translations/<locale>/ipApi.json`. The file name must match the
+node's `name` property, which is how n8n resolves it. Note that n8n translates node parameters but
+not credential fields, so the credential stays in English.
+
+## Development
 
 ```bash
 npm install
-npm run build          # tsc + iconos
+npm run build          # tsc + icons + translations + dist verification
 npm run lint
-node tools/smoke.mjs   # 9 chequeos contra ip-api.com real (endpoint gratuito)
+node tools/smoke.mjs   # 9 checks against the live API
 ```
 
-> **No correr `npm run lintfix` sobre strings con acentos**: el autofix de sentence-case de
-> `eslint-plugin-n8n-nodes-base` corrompe UTF-8.
+`npm run build` ends with `tools/verify-build.mjs`, which fails the build if anything declared
+(nodes, credentials, icons, translations) is missing from `dist`.
 
-## Instalación (custom folder)
+> Do not run `npm run lintfix` blindly. The sentence-case autofix of
+> `eslint-plugin-n8n-nodes-base` mangles acronyms: it turned `Look up many IPs in bulk` into
+> `Look up many i ps in bulk`. Review the diff after any autofix.
+
+## Install (custom folder)
 
 ```bash
 npm run build && npm pack
@@ -73,8 +86,15 @@ docker exec -u root <container> sh -c "cd /tmp && tar xzf n8n-nodes-ip-api-0.1.0
 docker compose restart n8n
 ```
 
-Tipo del nodo: `CUSTOM.ipApi` (y `CUSTOM.ipApiTool` para agentes).
+Node type: `CUSTOM.ipApi` (and `CUSTOM.ipApiTool` for agents).
 
-## Licencia
+## Related
+
+- [n8n-nodes-ipquery](https://git.sockets.ar/hernan/n8n-nodes-ipquery) - geolocation over HTTPS
+  without an API key. Measured on 2026-07-28, its reputation flags are unreliable (it reported
+  `is_tor: false` for two known Tor exit relays that this node flags as `proxy: true`), so the
+  practical split is: ipquery for geolocation and ASN, ip-api for reputation.
+
+## License
 
 MIT.

@@ -20,16 +20,16 @@ interface CacheEntry {
 }
 
 /**
- * IP-API - geolocalización y enriquecimiento de IPs.
+ * IP-API - IP geolocation and enrichment through ip-api.com.
  *
- * Programático (no declarativo) porque las tres cosas que hacen útil al nodo no
- * se pueden expresar con `routing`:
- *   1. **lote**: junta las IPs de todos los items y las manda de a 100 en un
- *      solo request (`POST /batch`), en vez de una request por item;
- *   2. **rate limit**: lee los headers `X-Rl`/`X-Ttl` y puede esperar en vez de
- *      comerse el 429 y el ban de una hora;
- *   3. **caché** por IP con TTL, que en alertas de seguridad ahorra la mayoría
- *      de las consultas (la misma IP atacante repite muchísimo).
+ * Programmatic rather than declarative, because `routing` cannot express the
+ * three things that make the node worth having:
+ *   1. bulk: collect the IPs of every item and send them 100 at a time in a
+ *      single request (`POST /batch`) instead of one request per item;
+ *   2. rate limit: read the `X-Rl` and `X-Ttl` headers and wait rather than take
+ *      a 429, and the one hour ban that follows repeated abuse;
+ *   3. per-IP cache with a TTL, which saves most of the lookups on security
+ *      alerts, where the same attacking address repeats constantly.
  */
 export class IpApi implements INodeType {
 	description: INodeTypeDescription = {
@@ -39,7 +39,7 @@ export class IpApi implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"]}}',
-		description: 'Geolocaliza y enriquece direcciones IP con ip-api.com',
+		description: 'Look up IP geolocation and enrichment data with ip-api.com',
 		defaults: { name: 'IP-API' },
 		inputs: ['main'],
 		outputs: ['main'],
@@ -48,58 +48,58 @@ export class IpApi implements INodeType {
 		properties: [
 			{
 				displayName:
-					'Sin credencial, el nodo usa el endpoint gratuito de ip-api.com por HTTP (45 consultas/minuto, 15/minuto en lote, sin uso comercial según sus términos). Cargá una API key para usar el endpoint pro por HTTPS y sin límite.',
+					'Without credentials the node uses the free ip-api.com endpoint over plain HTTP (45 lookups per minute, 15 per minute in bulk, no commercial use under their terms). Add an API key to use the pro endpoint over HTTPS with no limit.',
 				name: 'tierNotice',
 				type: 'notice',
 				default: '',
 			},
 			{
-				displayName: 'Operación',
+				displayName: 'Operation',
 				name: 'operation',
 				type: 'options',
 				noDataExpression: true,
 				default: 'lookup',
 				options: [
 					{
-						name: 'Consulta en Lote',
+						name: 'Look Up Many (Bulk)',
 						value: 'batch',
-						action: 'Consultar varias IP en lote',
+						action: 'Look up many addresses in bulk',
 						description:
-							'Toma la IP de cada item de entrada y consulta hasta 100 por request. Es la opción eficiente para enriquecer muchas alertas.',
+							'Take the IP from every input item and look up to 100 up per request. This is the efficient option to enrich many alerts.',
 					},
 					{
-						name: 'Consultar DNS Del Cliente',
+						name: 'Look Up Client DNS',
 						value: 'dns',
-						action: 'Consultar el DNS del cliente',
-						description: 'Devuelve el servidor DNS que resolvió la consulta y su geolocalización',
+						action: 'Look up the client DNS',
+						description: 'Return the DNS server that resolved the query and its geolocation',
 					},
 					{
-						name: 'Consultar IP',
+						name: 'Look Up IP',
 						value: 'lookup',
-						action: 'Consultar una IP',
-						description: 'Geolocaliza una IP o un dominio',
+						action: 'Look up an IP',
+						description: 'Geolocate an IP address or a domain name',
 					},
 					{
-						name: 'Consultar Mi IP',
+						name: 'Look Up Own IP',
 						value: 'mine',
-						action: 'Consultar la IP propia',
-						description: 'Geolocaliza la IP pública desde la que sale n8n',
+						action: 'Look up own IP',
+						description: 'Geolocate the public IP this n8n instance goes out with',
 					},
 				],
 			},
 
 			{
-				displayName: 'IP O Dominio',
+				displayName: 'IP or Domain',
 				name: 'query',
 				type: 'string',
 				default: '',
 				required: true,
 				placeholder: '8.8.8.8',
 				displayOptions: { show: { operation: ['lookup'] } },
-				description: 'Dirección IP (v4 o v6) o nombre de dominio a geolocalizar',
+				description: 'IP address (v4 or v6) or domain name to geolocate',
 			},
 			{
-				displayName: 'Campo Con La IP',
+				displayName: 'Field With the IP',
 				name: 'ipField',
 				type: 'string',
 				default: 'ip',
@@ -107,61 +107,61 @@ export class IpApi implements INodeType {
 				placeholder: 'data.srcip',
 				displayOptions: { show: { operation: ['batch'] } },
 				description:
-					'Nombre del campo de cada item que contiene la IP. Admite rutas anidadas con puntos, por ejemplo data.srcip para una alerta de Wazuh.',
+					'Name of the field in each item holding the IP. Dot notation works for nested fields, for example data.srcip in a Wazuh alert.',
 			},
 
 			{
-				displayName: 'Campos',
+				displayName: 'Fields',
 				name: 'fields',
 				type: 'multiOptions',
 				default: [...DEFAULT_FIELDS],
 				options: FIELD_OPTIONS,
 				displayOptions: { show: { operation: ['lookup', 'batch', 'mine'] } },
 				description:
-					'Datos a pedir. Menos campos = respuesta más liviana. DNS Inverso (rDNS) hace la consulta notablemente más lenta.',
+					'Which data to request. Fewer fields means a lighter response. Reverse DNS makes the lookup noticeably slower.',
 			},
 			{
-				displayName: 'Idioma',
+				displayName: 'Language',
 				name: 'lang',
 				type: 'options',
 				default: 'en',
 				options: LANG_OPTIONS,
 				displayOptions: { show: { operation: ['lookup', 'batch', 'mine'] } },
 				description:
-					'Idioma de ciudad, región y país. Conviene dejarlo en inglés si después se compara contra listas de países.',
+					'Language for city, region and country. Keep it in English if the result is later matched against country lists.',
 			},
 
 			{
-				displayName: 'Opciones',
+				displayName: 'Options',
 				name: 'options',
 				type: 'collection',
-				placeholder: 'Agregar Opción',
+				placeholder: 'Add Option',
 				default: {},
 				options: [
 					{
-						displayName: 'Esperar Si Se Agota El Límite',
+						displayName: 'Wait When Rate Limited',
 						name: 'waitOnRateLimit',
 						type: 'boolean',
 						default: true,
 						description:
-							'Si el nodo espera los segundos que indica el header X-Ttl cuando se agotan las consultas del minuto. Desactivado, un exceso devuelve error 429 y puede derivar en un bloqueo de una hora.',
+							'Whether to wait the seconds reported by the X-Ttl header once the minute quota is used up. Disabled, going over returns a 429 error and repeated abuse leads to a one hour ban.',
 					},
 					{
-						displayName: 'Tamaño Del Lote',
+						displayName: 'Batch Size',
 						name: 'batchSize',
 						type: 'number',
 						default: BATCH_MAX,
 						typeOptions: { minValue: 1, maxValue: BATCH_MAX },
-						description: 'Cuántas IP se mandan por request en la consulta en lote. El máximo de ip-api.com es 100.',
+						description: 'How many addresses to send per request in a bulk lookup. The ip-api.com maximum is 100.',
 					},
 					{
-						displayName: 'TTL De Caché (Segundos)',
+						displayName: 'Cache TTL (Seconds)',
 						name: 'cacheTtl',
 						type: 'number',
 						default: 3600,
 						typeOptions: { minValue: 0 },
 						description:
-							'Cuánto se reutiliza el resultado de una IP ya consultada, dentro del mismo workflow. 0 desactiva la caché.',
+							'How long an already resolved IP is reused within this workflow. Set to 0 to disable the cache.',
 					},
 				],
 			},
@@ -176,7 +176,7 @@ export class IpApi implements INodeType {
 		const cacheTtl = (options.cacheTtl ?? 3600) as number;
 		const batchSize = Math.min((options.batchSize ?? BATCH_MAX) as number, BATCH_MAX);
 
-		// Credencial opcional: sin ella se usa el endpoint gratuito.
+		// The credential is optional: without it the free endpoint is used.
 		let apiKey = '';
 		try {
 			const credentials = await this.getCredentials('ipApiApi');
@@ -206,9 +206,9 @@ export class IpApi implements INodeType {
 		};
 
 		/**
-		 * Request con conciencia del rate limit: mira `X-Rl` (consultas restantes)
-		 * y `X-Ttl` (segundos hasta el reset) y espera antes de agotar la ventana,
-		 * en vez de cobrarse un 429 (y, si insiste, un bloqueo de una hora).
+		 * Rate-limit aware request: watch `X-Rl` (remaining lookups) and `X-Ttl`
+		 * (seconds until reset), and wait before the window runs out rather than
+		 * take a 429, and a one hour ban if it keeps going.
 		 */
 		const request = async (requestOptions: IHttpRequestOptions): Promise<IDataObject> => {
 			const response = (await this.helpers.httpRequest({
@@ -225,7 +225,7 @@ export class IpApi implements INodeType {
 				if (!waitOnRateLimit) {
 					throw new NodeOperationError(
 						this.getNode(),
-						`ip-api.com devolvió 429 (límite agotado). Reintentá en ${Number.isFinite(ttl) ? ttl : 60}s o activá "Esperar Si Se Agota el Límite"`,
+						`ip-api.com returned 429 (quota exhausted). Retry in ${Number.isFinite(ttl) ? ttl : 60}s or turn on "Wait When Rate Limited"`,
 					);
 				}
 				await new Promise((resolve) =>
@@ -237,11 +237,11 @@ export class IpApi implements INodeType {
 			if (response.statusCode >= 400) {
 				throw new NodeOperationError(
 					this.getNode(),
-					`ip-api.com devolvió HTTP ${response.statusCode}`,
+					`ip-api.com returned HTTP ${response.statusCode}`,
 				);
 			}
 
-			// Ventana agotada pero todavía sin 429: se espera para no gatillarlo.
+			// Window exhausted but no 429 yet: wait so it never gets triggered.
 			if (waitOnRateLimit && remaining === 0 && Number.isFinite(ttl) && ttl > 0) {
 				await new Promise((resolve) => setTimeout(resolve, (ttl + 1) * 1000));
 			}
@@ -261,7 +261,7 @@ export class IpApi implements INodeType {
 
 		const out: INodeExecutionData[] = [];
 
-		// --- Consulta en lote ---------------------------------------------------
+		// --- Bulk lookup --------------------------------------------------------
 		if (operation === 'batch') {
 			const ipField = this.getNodeParameter('ipField', 0) as string;
 			const readPath = (obj: IDataObject, path: string): unknown =>
@@ -303,8 +303,8 @@ export class IpApi implements INodeType {
 					json: {
 						...item.json,
 						geo: ip
-							? (results.get(ip) ?? { status: 'fail', message: 'sin resultado', query: ip })
-							: { status: 'fail', message: `el item no trae el campo ${ipField}` },
+							? (results.get(ip) ?? { status: 'fail', message: 'no result', query: ip })
+							: { status: 'fail', message: `item has no ${ipField} field` },
 					},
 					pairedItem: { item: index },
 				});
@@ -313,13 +313,13 @@ export class IpApi implements INodeType {
 			return [out];
 		}
 
-		// --- Consultas individuales --------------------------------------------
+		// --- Single lookups -----------------------------------------------------
 		for (let i = 0; i < items.length; i++) {
 			let data: IDataObject;
 
 			if (operation === 'dns') {
-				// El endpoint edns usa un subdominio aleatorio para que el resolver
-				// mande el client subnet; el dominio fijo redirige y es más lento.
+				// The edns endpoint uses a random subdomain so the resolver sends the
+				// client subnet; the fixed domain redirects and is slower.
 				const random = Array.from({ length: 32 }, () =>
 					'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36)),
 				).join('');
@@ -329,7 +329,7 @@ export class IpApi implements INodeType {
 			} else {
 				const query = (this.getNodeParameter('query', i) as string).trim();
 				if (!query) {
-					throw new NodeOperationError(this.getNode(), 'Falta la IP o el dominio a consultar', {
+					throw new NodeOperationError(this.getNode(), 'No IP address or domain to look up', {
 						itemIndex: i,
 					});
 				}

@@ -1,12 +1,15 @@
 import type { ICredentialTestRequest, ICredentialType, INodeProperties } from 'n8n-workflow';
 
 /**
- * Credencial de ip-api.com - OPCIONAL.
+ * ip-api.com credential - OPTIONAL.
  *
- * El nodo funciona sin credencial usando el endpoint gratuito
- * (`http://ip-api.com`, 45 req/min, HTTP sin TLS, sin uso comercial según los
- * términos del servicio). Cargar una API key cambia el destino a
- * `https://pro.ip-api.com` (TLS, sin límite de requests).
+ * The node works without it, on the free endpoint (`http://ip-api.com`, 45
+ * lookups per minute, plain HTTP, no commercial use under their terms). Give it
+ * an API key and the target becomes `https://pro.ip-api.com`, served over TLS
+ * and with no request limit.
+ *
+ * n8n 2.32 translates node parameters but not credential fields, so this text
+ * stays in English whatever N8N_DEFAULT_LOCALE says.
  */
 export class IpApiApi implements ICredentialType {
 	name = 'ipApiApi';
@@ -22,7 +25,7 @@ export class IpApiApi implements ICredentialType {
 			default: '',
 			required: true,
 			description:
-				'Clave del servicio pro de ip-api.com. Con clave, las consultas salen por https://pro.ip-api.com (TLS y sin límite de requests); sin credencial, el nodo usa el endpoint gratuito por HTTP',
+				'Key for the ip-api.com pro service. With a key, lookups go to https://pro.ip-api.com over TLS with no request limit; without credentials the node uses the free endpoint over plain HTTP',
 		},
 	];
 
@@ -42,7 +45,7 @@ export class IpApiApi implements ICredentialType {
 				properties: {
 					key: 'status',
 					value: 'fail',
-					message: 'La API key fue rechazada por ip-api.com',
+					message: 'ip-api.com rejected the API key',
 				},
 			},
 		],

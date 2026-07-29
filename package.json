@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-ip-api",
   "version": "0.1.0",
-  "description": "Nodo community de n8n para ip-api.com: geolocaliza y enriquece IPs (país, ISP, ASN, flags proxy/hosting/mobile), con consulta en lote de hasta 100 IPs, caché y manejo del rate limit.",
+  "description": "n8n community node for ip-api.com: geolocate and enrich IP addresses (country, ISP, ASN, proxy/hosting/mobile flags), with bulk lookups of up to 100 IPs, caching and rate limit handling.",
   "keywords": [
     "n8n-community-node-package",
     "ip-api",
