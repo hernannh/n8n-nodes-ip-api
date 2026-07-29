@@ -12,14 +12,17 @@
     "sockets-ar"
   ],
   "license": "MIT",
-  "homepage": "https://git.sockets.ar/hernan/n8n-nodes-ip-api",
+  "homepage": "https://github.com/hernannh/n8n-nodes-ip-api#readme",
   "author": {
     "name": "Hernan Herrera",
     "email": "hernannh@gmail.com"
   },
   "repository": {
     "type": "git",
-    "url": "https://git.sockets.ar/hernan/n8n-nodes-ip-api.git"
+    "url": "git+https://github.com/hernannh/n8n-nodes-ip-api.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hernannh/n8n-nodes-ip-api/issues"
   },
   "engines": {
     "node": ">=20.15"

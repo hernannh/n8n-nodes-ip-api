@@ -1,3 +1,5 @@
+[![n8n-nodes-ip-api](https://raw.githubusercontent.com/hernannh/n8n-nodes-ip-api/main/assets/banner.png)](https://github.com/hernannh/n8n-nodes-ip-api)
+
 # n8n-nodes-ip-api
 
 An [n8n](https://n8n.io) community node for **[ip-api.com](https://ip-api.com/docs)**: IP
@@ -90,7 +92,7 @@ Node type: `CUSTOM.ipApi` (and `CUSTOM.ipApiTool` for agents).
 
 ## Related
 
-- [n8n-nodes-ipquery](https://git.sockets.ar/hernan/n8n-nodes-ipquery) - geolocation over HTTPS
+- [n8n-nodes-ipquery](https://github.com/hernannh/n8n-nodes-ipquery) - geolocation over HTTPS
   without an API key. Measured on 2026-07-28, its reputation flags are unreliable (it reported
   `is_tor: false` for two known Tor exit relays that this node flags as `proxy: true`), so the
   practical split is: ipquery for geolocation and ASN, ip-api for reputation.

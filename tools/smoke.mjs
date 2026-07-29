@@ -47,7 +47,7 @@ const j4 = await r4.json();
 check('own IP lookup', j4.status === 'success', `${j4.query} / ${j4.country}`);
 
 // 5. domain names are accepted, unlike ipquery.io
-const r5 = await fetch('http://ip-api.com/json/git.sockets.ar?fields=status,query,country,isp');
+const r5 = await fetch('http://ip-api.com/json/example.com?fields=status,query,country,isp');
 const j5 = await r5.json();
 check('accepts domain names', j5.status === 'success', `${j5.query} / ${j5.isp}`);
 
